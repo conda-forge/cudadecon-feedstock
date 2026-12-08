@@ -8,9 +8,12 @@ package:
 source:
   url: https://github.com/scopetools/cudaDecon/archive/refs/tags/v{{ version }}.tar.gz
   sha256: c489c346f5b53bf384176ab3c1e6d82b71ae8e8a18e1365fd7a7177a35800442
+  patches:
+    # cuFFT 12 (CUDA 13) removed three cufftResult values; from upstream cuda13-aarch64 branch
+    - 0001-Support-CUDA-13-cuFFT-12-error-enums.patch
 
 build:
-  number: 3
+  number: 4
   skip: True  # [osx or (cuda_compiler_version in ('None', 'undefined'))]
 
 requirements:
@@ -26,7 +29,7 @@ requirements:
     - libboost-devel
     - libtiff
     - fftw
-    - libcufft-dev  # [(cuda_compiler_version or "").startswith("12")]
+    - libcufft-dev  # [(cuda_compiler_version or "None").split(".")[0] in ("12", "13")]
   run:
 
 test:
