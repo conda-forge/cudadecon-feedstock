@@ -1,5 +1,12 @@
 {% set name = "cudaDecon" %}
-{% set version = "0.7.0" %}
+{% set version = "0.8.0" %}
+# C functions that pycudadecon / LLSpy look up by name (camcor was missing in 0.7.0)
+{% set symbols = [
+  "RL_interface_init", "RL_interface", "RL_cleanup", "cuda_reset",
+  "get_output_nx", "get_output_ny", "get_output_nz", "get_version",
+  "Deskew_interface", "Affine_interface", "Affine_interface_RA",
+  "camcor_interface_init", "camcor_interface",
+] %}
 
 package:
   name: {{ name|lower }}
@@ -7,10 +14,10 @@ package:
 
 source:
   url: https://github.com/scopetools/cudaDecon/archive/refs/tags/v{{ version }}.tar.gz
-  sha256: c489c346f5b53bf384176ab3c1e6d82b71ae8e8a18e1365fd7a7177a35800442
+  sha256: 7922353e08b319d850d04bdd2a346681391195072c24f93317eb79662df4fecc
 
 build:
-  number: 3
+  number: 0
   skip: True  # [osx or (cuda_compiler_version in ('None', 'undefined'))]
 
 requirements:
@@ -19,20 +26,30 @@ requirements:
     - {{ compiler('c') }}
     - {{ compiler('cxx') }}
     - {{ compiler('cuda') }}
-    - cmake >=3.18
+    - cmake >=3.23
     - make  # [not win]
     - libgomp  # [linux]
   host:
     - libboost-devel
     - libtiff
     - fftw
-    - libcufft-dev  # [(cuda_compiler_version or "").startswith("12")]
+    - libcufft-dev  # [(cuda_compiler_version or "None").split(".")[0] in ("12", "13")]
   run:
 
 test:
-  imports:
+  requires:
+    - binutils  # [linux]
   commands:
     - cudaDecon --help
+    - radialft --help
+    - test -f $PREFIX/lib/libcudaDecon.so  # [linux]
+    - test -f $PREFIX/lib/libradialft.so  # [linux]
+    - if not exist %LIBRARY_BIN%\libcudaDecon.dll exit 1  # [win]
+    - if not exist %LIBRARY_BIN%\libradialft.dll exit 1  # [win]
+    {% for sym in symbols %}
+    - nm -D --defined-only $PREFIX/lib/libcudaDecon.so | grep -qw {{ sym }}  # [linux]
+    {% endfor %}
+    - nm -D --defined-only $PREFIX/lib/libradialft.so | grep -qw makeOTF  # [linux]
 
 about:
   home: https://github.com/scopetools/cudaDecon
